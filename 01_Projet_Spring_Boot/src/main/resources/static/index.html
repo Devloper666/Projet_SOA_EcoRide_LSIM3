@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoRide — Gestion de Flotte RESTful</title>
+    <style>
+        :root {
+            --bg: #0b1120;
+            --surface: #111827;
+            --surface-2: #1e293b;
+            --border: rgba(148, 163, 184, 0.16);
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --primary: #10b981;
+            --primary-hover: #059669;
+            --accent: #38bdf8;
+            --warn: #f59e0b;
+            --danger: #ef4444;
+            --radius: 14px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at top right, #0f292e 0%, var(--bg) 55%);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+        .hidden { display: none !important; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 24px 20px 60px; }
+
+        /* Login View */
+        .login-wrap {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            background: rgba(17, 24, 39, 0.88);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 32px 28px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        }
+        .login-head { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+        .login-card h1 { font-size: 1.35rem; font-weight: 700; }
+        .login-card .sub { font-size: 0.84rem; color: var(--muted); }
+        .login-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+        .login-field label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+        .login-field input {
+            background: var(--surface-2); border: 1px solid var(--border);
+            color: var(--text); padding: 11px 14px; border-radius: 10px; font-size: 0.92rem;
+            outline: none;
+        }
+        .login-field input:focus { border-color: var(--primary); }
+        .login-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+        .login-footer {
+            margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--muted);
+        }
+
+        /* Header */
+        header {
+            display: flex; flex-wrap: wrap; gap: 16px;
+            justify-content: space-between; align-items: center;
+            padding: 18px 24px;
+            background: rgba(17, 24, 39, 0.78);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-bottom: 24px;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .logo {
+            width: 42px; height: 42px; border-radius: 12px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            display: grid; place-items: center; font-weight: 800; color: #052e16; font-size: 18px;
+        }
+        .brand h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+        .brand p { font-size: 0.8rem; color: var(--muted); }
+
+        .auth-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+        .user-pill {
+            font-size: 0.82rem; font-weight: 600;
+            background: rgba(16, 185, 129, 0.14); color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            padding: 6px 12px; border-radius: 999px;
+        }
+
+        .btn {
+            border: none; border-radius: 8px; padding: 9px 15px; font-size: 0.86rem;
+            font-weight: 600; cursor: pointer; transition: 0.18s ease;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
+        }
+        .btn-primary { background: var(--primary); color: #052e16; }
+        .btn-primary:hover { background: var(--primary-hover); color: #fff; }
+        .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+        .btn-outline:hover { background: var(--surface-2); }
+        .btn-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .btn-danger:hover { background: var(--danger); color: #fff; }
+
+        .stats {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px; margin-bottom: 24px;
+        }
+        .stat-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 18px 20px;
+        }
+        .stat-card .label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+        .stat-card .value { font-size: 1.9rem; font-weight: 700; margin-top: 4px; }
+
+        .toolbar {
+            display: flex; flex-wrap: wrap; gap: 12px;
+            justify-content: space-between; align-items: center;
+            margin-bottom: 20px;
+        }
+        .filters { display: flex; flex-wrap: wrap; gap: 10px; }
+        select {
+            background: var(--surface); color: var(--text);
+            border: 1px solid var(--border); padding: 9px 14px; border-radius: 8px; font-size: 0.88rem;
+        }
+
+        .grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 18px;
+        }
+        .card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 20px;
+            display: flex; flex-direction: column; gap: 14px;
+            transition: transform 0.18s ease, border-color 0.18s ease;
+        }
+        .card:hover { transform: translateY(-2px); border-color: rgba(56, 189, 248, 0.4); }
+        .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+        .plate {
+            font-family: monospace; font-size: 0.82rem; font-weight: 700;
+            background: var(--surface-2); padding: 4px 10px; border-radius: 6px;
+            border: 1px solid var(--border); color: var(--accent);
+        }
+        .badge { font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+        .badge-DISPONIBLE { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+        .badge-EN_LOCATION { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+        .badge-EN_MAINTENANCE { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+
+        .card h2 { font-size: 1.15rem; font-weight: 700; }
+        .meta { font-size: 0.85rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+        .battery-wrap { display: flex; flex-direction: column; gap: 6px; }
+        .battery-head { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
+        .bar-bg { height: 7px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+
+        .card-actions {
+            display: flex; justify-content: space-between; align-items: center;
+            padding-top: 10px; border-top: 1px solid var(--border);
+        }
+        .price { font-weight: 700; font-size: 1rem; color: var(--primary); }
+
+        .http-log {
+            margin-top: 28px; padding: 14px 18px;
+            background: #090d16; border: 1px solid var(--border);
+            border-radius: 10px; font-family: monospace; font-size: 0.82rem; color: var(--muted);
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+        }
+        .http-code { font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+        .code-ok { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+        .code-err { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+
+        .error-box {
+            margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+            background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #fecaca; font-size: 0.82rem; display: none;
+        }
+
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(4px); display: none; place-items: center; padding: 16px; z-index: 50;
+        }
+        .modal-backdrop.open { display: grid; }
+        .modal {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius); width: 100%; max-width: 480px; padding: 24px;
+        }
+        .modal h3 { margin-bottom: 16px; font-size: 1.15rem; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-group label { font-size: 0.78rem; color: var(--muted); }
+        .form-group input, .form-group select {
+            background: var(--surface-2); border: 1px solid var(--border);
+            color: var(--text); padding: 9px 12px; border-radius: 8px; font-size: 0.88rem;
+        }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+    </style>
+</head>
+<body>
+
+<!-- Écran de connexion manuelle (HTTP Basic Authentication) -->
+<section id="loginView" class="login-wrap">
+    <form class="login-card" onsubmit="seConnecter(event)">
+        <div class="login-head">
+            <div class="logo">ER</div>
+            <div>
+                <h1>EcoRide Fleet Manager</h1>
+                <p class="sub">Connectez-vous pour gérer la flotte</p>
+            </div>
+        </div>
+
+        <div class="login-field">
+            <label for="loginUser">Nom d'utilisateur</label>
+            <input id="loginUser" type="text" placeholder="Votre identifiant" autocomplete="username" required />
+        </div>
+        <div class="login-field">
+            <label for="loginPass">Mot de passe</label>
+            <input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password" required />
+        </div>
+
+        <div class="error-box" id="loginError"></div>
+
+        <div class="login-actions">
+            <button type="submit" class="btn btn-primary">Se connecter</button>
+        </div>
+
+        <div class="login-footer">
+            <span>EcoRide • Mobilité Urbaine</span>
+            <span>Accès sécurisé</span>
+        </div>
+    </form>
+</section>
+
+<!-- Tableau de bord (affiché uniquement après connexion réussie) -->
+<div id="appView" class="container hidden">
+    <header>
+        <div class="brand">
+            <div class="logo">ER</div>
+            <div>
+                <h1>EcoRide Fleet Manager</h1>
+                <p>Gestion de flotte de véhicules en autopartage</p>
+            </div>
+        </div>
+        <div class="auth-bar">
+            <span class="user-pill" id="connectedUserBadge">Connecté</span>
+            <button class="btn btn-outline" onclick="chargerVehicules()">Actualiser</button>
+            <button class="btn btn-danger" onclick="seDeconnecter()">Déconnexion</button>
+        </div>
+    </header>
+
+    <section class="stats">
+        <div class="stat-card">
+            <div class="label">Total Flotte</div>
+            <div class="value" id="statTotal">-</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Disponibles</div>
+            <div class="value" style="color: var(--primary)" id="statDispo">-</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">En Location</div>
+            <div class="value" style="color: var(--accent)" id="statLoc">-</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">En Maintenance</div>
+            <div class="value" style="color: var(--warn)" id="statMaint">-</div>
+        </div>
+    </section>
+
+    <div class="toolbar">
+        <div class="filters">
+            <select id="filterStatut" onchange="chargerVehicules()">
+                <option value="">Tous les statuts</option>
+                <option value="DISPONIBLE">DISPONIBLE</option>
+                <option value="EN_LOCATION">EN_LOCATION</option>
+                <option value="EN_MAINTENANCE">EN_MAINTENANCE</option>
+            </select>
+            <select id="filterEnergie" onchange="chargerVehicules()">
+                <option value="">Toutes les énergies</option>
+                <option value="ELECTRIQUE">ELECTRIQUE</option>
+                <option value="HYBRIDE">HYBRIDE</option>
+                <option value="ESSENCE">ESSENCE</option>
+            </select>
+        </div>
+        <button id="btnAjouter" class="btn btn-primary" onclick="ouvrirModal()">+ Ajouter un véhicule</button>
+    </div>
+
+    <main class="grid" id="fleetGrid"></main>
+
+    <div class="http-log">
+        <span id="logText">Connecté au service REST.</span>
+        <span class="http-code code-ok" id="logStatus">HTTP -</span>
+    </div>
+</div>
+
+<!-- Modal Ajout / Modification -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target === this) fermerModal()">
+    <div class="modal">
+        <h3 id="modalTitle">Ajouter un véhicule</h3>
+        <input type="hidden" id="editId" />
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Immatriculation</label>
+                <input id="fImmat" placeholder="246-TN-9090" />
+            </div>
+            <div class="form-group">
+                <label>Marque</label>
+                <input id="fMarque" placeholder="Hyundai" />
+            </div>
+            <div class="form-group">
+                <label>Modèle</label>
+                <input id="fModele" placeholder="Kona Electric" />
+            </div>
+            <div class="form-group">
+                <label>Type d'énergie</label>
+                <select id="fEnergie">
+                    <option value="ELECTRIQUE">ELECTRIQUE</option>
+                    <option value="HYBRIDE">HYBRIDE</option>
+                    <option value="ESSENCE">ESSENCE</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Batterie / Carburant (%)</label>
+                <input id="fBatterie" type="number" min="0" max="100" value="85" />
+            </div>
+            <div class="form-group">
+                <label>Tarif Horaire (DT)</label>
+                <input id="fTarif" type="number" step="0.5" min="0.5" value="18.0" />
+            </div>
+            <div class="form-group">
+                <label>Statut</label>
+                <select id="fStatut">
+                    <option value="DISPONIBLE">DISPONIBLE</option>
+                    <option value="EN_LOCATION">EN_LOCATION</option>
+                    <option value="EN_MAINTENANCE">EN_MAINTENANCE</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Station Actuelle</label>
+                <input id="fStation" placeholder="Station Lac 2 - Tunis" />
+            </div>
+        </div>
+        <div class="error-box" id="modalError"></div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="fermerModal()">Annuler</button>
+            <button class="btn btn-primary" onclick="enregistrerVehicule()">Enregistrer</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API = '/api/vehicules';
+    let currentAuthHeader = null;
+    let currentUsername = null;
+    let currentRole = null;
+    let vehiculesCache = [];
+
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function setLog(message, status) {
+        document.getElementById('logText').textContent = message;
+        const badge = document.getElementById('logStatus');
+        badge.textContent = 'HTTP ' + status;
+        badge.className = 'http-code ' + (status >= 200 && status < 300 ? 'code-ok' : 'code-err');
+    }
+
+    function mettreAJourStats(tousLesVehicules) {
+        document.getElementById('statTotal').textContent = tousLesVehicules.length;
+        document.getElementById('statDispo').textContent = tousLesVehicules.filter(v => v.statut === 'DISPONIBLE').length;
+        document.getElementById('statLoc').textContent = tousLesVehicules.filter(v => v.statut === 'EN_LOCATION').length;
+        document.getElementById('statMaint').textContent = tousLesVehicules.filter(v => v.statut === 'EN_MAINTENANCE').length;
+    }
+
+    async function seConnecter(event) {
+        event.preventDefault();
+        const user = document.getElementById('loginUser').value.trim();
+        const pass = document.getElementById('loginPass').value;
+        const errBox = document.getElementById('loginError');
+        errBox.style.display = 'none';
+
+        const header = 'Basic ' + btoa(user + ':' + pass);
+        try {
+            const meRes = await fetch('/api/me', {
+                headers: { 'Authorization': header, 'Accept': 'application/json' }
+            });
+            if (!meRes.ok) {
+                const err = await meRes.json().catch(() => ({}));
+                errBox.innerHTML = `<strong>HTTP ${meRes.status} (${escapeHtml(err.code || 'NON_AUTORISE')})</strong> : ${escapeHtml(err.detail || 'Identifiants incorrects.')}`;
+                errBox.style.display = 'block';
+                return;
+            }
+            const profil = await meRes.json();
+            currentAuthHeader = header;
+            currentUsername = profil.username;
+            currentRole = profil.role;
+
+            document.getElementById('connectedUserBadge').textContent = `${profil.username} (${profil.role})`;
+            document.getElementById('btnAjouter').classList.toggle('hidden', currentRole !== 'ADMIN');
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('appView').classList.remove('hidden');
+
+            await chargerVehicules(true);
+        } catch (e) {
+            errBox.innerHTML = '<strong>Erreur réseau</strong> : impossible de joindre le serveur Spring Boot.';
+            errBox.style.display = 'block';
+        }
+    }
+
+    function seDeconnecter() {
+        currentAuthHeader = null;
+        currentUsername = null;
+        currentRole = null;
+        vehiculesCache = [];
+        document.getElementById('loginUser').value = '';
+        document.getElementById('loginPass').value = '';
+        document.getElementById('filterStatut').value = '';
+        document.getElementById('filterEnergie').value = '';
+        document.getElementById('loginError').style.display = 'none';
+        document.getElementById('appView').classList.add('hidden');
+        document.getElementById('loginView').classList.remove('hidden');
+    }
+
+    async function chargerVehicules(updateLog = true) {
+        if (!currentAuthHeader) return;
+        const statut = document.getElementById('filterStatut').value;
+        const energie = document.getElementById('filterEnergie').value;
+        const params = new URLSearchParams();
+        if (statut) params.append('statut', statut);
+        if (energie) params.append('typeEnergie', energie);
+
+        const url = params.toString() ? `${API}?${params.toString()}` : API;
+        const res = await fetch(url, {
+            headers: { 'Authorization': currentAuthHeader, 'Accept': 'application/json' }
+        });
+        if (updateLog) {
+            setLog(`GET ${url}`, res.status);
+        }
+
+        if (res.status === 401) {
+            seDeconnecter();
+            return;
+        }
+        const data = await res.json();
+
+        // Mettre à jour les KPI globaux sur la flotte complète (même lorsqu'un filtre est actif)
+        if (!statut && !energie) {
+            mettreAJourStats(data);
+        } else {
+            const allRes = await fetch(API, {
+                headers: { 'Authorization': currentAuthHeader, 'Accept': 'application/json' }
+            });
+            if (allRes.ok) {
+                mettreAJourStats(await allRes.json());
+            }
+        }
+        afficherVehicules(data);
+    }
+
+    function afficherVehicules(data) {
+        vehiculesCache = data;
+        const grid = document.getElementById('fleetGrid');
+        if (data.length === 0) {
+            grid.innerHTML = `<div class="card" style="grid-column:1/-1"><p class="meta">Aucun véhicule ne correspond aux filtres sélectionnés.</p></div>`;
+            return;
+        }
+
+        grid.innerHTML = data.map(v => {
+            const color = v.niveauBatterie >= 50 ? '#10b981' : (v.niveauBatterie >= 20 ? '#f59e0b' : '#ef4444');
+            return `
+            <article class="card">
+                <div class="card-top">
+                    <span class="plate">${escapeHtml(v.immatriculation)}</span>
+                    <span class="badge badge-${escapeHtml(v.statut)}">${escapeHtml(v.statut)}</span>
+                </div>
+                <div>
+                    <h2>#${v.id} — ${escapeHtml(v.marque)} ${escapeHtml(v.modele)}</h2>
+                    <div class="meta">
+                        <span>Énergie : <strong>${escapeHtml(v.typeEnergie)}</strong></span>
+                        <span>Station : ${escapeHtml(v.stationActuelle)}</span>
+                    </div>
+                </div>
+                <div class="battery-wrap">
+                    <div class="battery-head">
+                        <span>Batterie / Carburant</span>
+                        <strong>${v.niveauBatterie}%</strong>
+                    </div>
+                    <div class="bar-bg">
+                        <div class="bar-fill" style="width:${v.niveauBatterie}%;background:${color}"></div>
+                    </div>
+                </div>
+                <div class="card-actions">
+                    <span class="price">${Number(v.tarifHoraire).toFixed(2)} DT/h</span>
+                    <div style="display:flex;gap:8px;">
+                        <button class="btn btn-outline" onclick="ouvrirModal(${v.id})">Modifier</button>
+                        ${currentRole === 'ADMIN' ? `<button class="btn btn-danger" onclick="supprimerVehicule(${v.id})">Supprimer</button>` : ''}
+                    </div>
+                </div>
+            </article>`;
+        }).join('');
+    }
+
+    function ouvrirModal(id = null) {
+        document.getElementById('modalError').style.display = 'none';
+        document.getElementById('editId').value = id || '';
+        document.getElementById('modalTitle').textContent = id ? `Modifier le véhicule #${id}` : 'Ajouter un véhicule';
+
+        if (id) {
+            const v = vehiculesCache.find(x => x.id === id);
+            if (v) {
+                document.getElementById('fImmat').value = v.immatriculation;
+                document.getElementById('fMarque').value = v.marque;
+                document.getElementById('fModele').value = v.modele;
+                document.getElementById('fEnergie').value = v.typeEnergie;
+                document.getElementById('fBatterie').value = v.niveauBatterie;
+                document.getElementById('fTarif').value = v.tarifHoraire;
+                document.getElementById('fStatut').value = v.statut;
+                document.getElementById('fStation').value = v.stationActuelle;
+            }
+        } else {
+            document.getElementById('fImmat').value = '';
+            document.getElementById('fMarque').value = '';
+            document.getElementById('fModele').value = '';
+            document.getElementById('fEnergie').value = 'ELECTRIQUE';
+            document.getElementById('fBatterie').value = 85;
+            document.getElementById('fTarif').value = 18.0;
+            document.getElementById('fStatut').value = 'DISPONIBLE';
+            document.getElementById('fStation').value = '';
+        }
+        document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function fermerModal() {
+        document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    async function enregistrerVehicule() {
+        const id = document.getElementById('editId').value;
+        const batRaw = document.getElementById('fBatterie').value.trim();
+        const tarifRaw = document.getElementById('fTarif').value.trim();
+
+        const payload = {
+            immatriculation: document.getElementById('fImmat').value.trim(),
+            marque: document.getElementById('fMarque').value.trim(),
+            modele: document.getElementById('fModele').value.trim(),
+            typeEnergie: document.getElementById('fEnergie').value,
+            niveauBatterie: batRaw === '' ? null : Number(batRaw),
+            tarifHoraire: tarifRaw === '' ? null : Number(tarifRaw),
+            statut: document.getElementById('fStatut').value,
+            stationActuelle: document.getElementById('fStation').value.trim()
+        };
+
+        const method = id ? 'PUT' : 'POST';
+        const url = id ? `${API}/${id}` : API;
+
+        const res = await fetch(url, {
+            method,
+            headers: {
+                'Authorization': currentAuthHeader,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+
+        setLog(`${method} ${url}`, res.status);
+
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            const box = document.getElementById('modalError');
+            let msg = `<strong>${escapeHtml(err.code || 'ERREUR')}</strong> : ${escapeHtml(err.detail || 'Requête invalide.')}`;
+            if (err.erreurs) {
+                msg += '<ul style="margin:6px 0 0 18px">' +
+                    Object.entries(err.erreurs).map(([k, v]) => `<li>${escapeHtml(k)} : ${escapeHtml(v)}</li>`).join('') +
+                    '</ul>';
+            }
+            box.innerHTML = msg;
+            box.style.display = 'block';
+            return;
+        }
+
+        fermerModal();
+        await chargerVehicules(false);
+    }
+
+    async function supprimerVehicule(id) {
+        if (!confirm(`Confirmer la suppression définitive du véhicule #${id} ?`)) {
+            return;
+        }
+        const res = await fetch(`${API}/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': currentAuthHeader }
+        });
+        setLog(`DELETE ${API}/${id}`, res.status);
+        await chargerVehicules(false);
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') fermerModal();
+    });
+</script>
+</body>
+</html>

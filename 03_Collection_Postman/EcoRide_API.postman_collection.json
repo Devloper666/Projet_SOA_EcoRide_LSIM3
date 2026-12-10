@@ -1,0 +1,406 @@
+{
+  "info": {
+    "name": "EcoRide API — Flotte d'Autopartage (LSIM3)",
+    "description": "Collection Postman complète couvrant les scénarios CRUD, la gestion des erreurs, la négociation de contenu (Accept), la sécurité HTTP Basic et OpenAPI.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      { "key": "username", "value": "ecoride", "type": "string" },
+      { "key": "password", "value": "ecoride2026", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "vehiculeId", "value": "1", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "01 - [Sécurité] Requête sans identifiants (401)",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/vehicules"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 401 Unauthorized', () => pm.response.to.have.status(401));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - [Sécurité] Identifiants incorrects (401)",
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            { "key": "username", "value": "ecoride", "type": "string" },
+            { "key": "password", "value": "faux_mot_de_passe", "type": "string" }
+          ]
+        },
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/vehicules"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 401 Unauthorized', () => pm.response.to.have.status(401));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - [Scénario 6] Consulter la liste initiale (GET)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/vehicules"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Retourne un tableau JSON non vide', () => {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data).to.be.an('array').and.not.be.empty;",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - [Scénario 7] Créer un véhicule (POST)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"immatriculation\": \"246-TN-9090\",\n  \"marque\": \"BYD\",\n  \"modele\": \"Dolphin\",\n  \"typeEnergie\": \"ELECTRIQUE\",\n  \"niveauBatterie\": 91,\n  \"tarifHoraire\": 16.5,\n  \"statut\": \"DISPONIBLE\",\n  \"stationActuelle\": \"Station Ennasr - Ariana\"\n}"
+        },
+        "url": "{{baseUrl}}/api/vehicules"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 201 Created', () => pm.response.to.have.status(201));",
+              "const jsonData = pm.response.json();",
+              "pm.test('ID généré côté serveur', () => pm.expect(jsonData.id).to.be.a('number'));",
+              "pm.collectionVariables.set('vehiculeId', jsonData.id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - [Scénario 8] Vérifier l'apparition dans la liste (GET)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/vehicules"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 200 OK', () => pm.response.to.have.status(200));",
+              "const id = Number(pm.collectionVariables.get('vehiculeId'));",
+              "const ids = pm.response.json().map(v => v.id);",
+              "pm.test('Le véhicule créé est présent dans la liste', () => pm.expect(ids).to.include(id));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - [Scénario 9] Consulter le véhicule créé (GET /{id})",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/vehicules/{{vehiculeId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Immatriculation correspondante', () => {",
+              "    pm.expect(pm.response.json().immatriculation).to.eql('246-TN-9090');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - [Scénario 10] Modifier le véhicule (PUT /{id})",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"immatriculation\": \"246-TN-9090\",\n  \"marque\": \"BYD\",\n  \"modele\": \"Dolphin\",\n  \"typeEnergie\": \"ELECTRIQUE\",\n  \"niveauBatterie\": 55,\n  \"tarifHoraire\": 15.0,\n  \"statut\": \"EN_LOCATION\",\n  \"stationActuelle\": \"Station Marsa Plage\"\n}"
+        },
+        "url": "{{baseUrl}}/api/vehicules/{{vehiculeId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 200 OK', () => pm.response.to.have.status(200));",
+              "const v = pm.response.json();",
+              "pm.test('Statut mis à jour', () => pm.expect(v.statut).to.eql('EN_LOCATION'));",
+              "pm.test('Station mise à jour', () => pm.expect(v.stationActuelle).to.eql('Station Marsa Plage'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - [Scénario 11] Supprimer le véhicule (DELETE /{id})",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/vehicules/{{vehiculeId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 204 No Content', () => pm.response.to.have.status(204));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - [Scénario 11b] Vérifier la disparition (GET /{id} -> 404)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/vehicules/{{vehiculeId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 404 Not Found', () => pm.response.to.have.status(404));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - [Scénario 12a] Corps vide (POST -> 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "" },
+        "url": "{{baseUrl}}/api/vehicules"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 400 Bad Request', () => pm.response.to.have.status(400));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - [Scénario 12b] JSON mal formé (POST -> 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"immatriculation\": \"246-TN-9091\", \"marque\": "
+        },
+        "url": "{{baseUrl}}/api/vehicules"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 400 Bad Request', () => pm.response.to.have.status(400));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - [Scénario 13] Données invalides selon règles métier (POST -> 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"immatriculation\": \"ab\",\n  \"marque\": \"\",\n  \"modele\": \"Model X\",\n  \"typeEnergie\": \"ELECTRIQUE\",\n  \"niveauBatterie\": 140,\n  \"tarifHoraire\": -2.0,\n  \"statut\": \"DISPONIBLE\",\n  \"stationActuelle\": \"Station Tunis\"\n}"
+        },
+        "url": "{{baseUrl}}/api/vehicules"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('Contient le détail des erreurs', () => pm.expect(pm.response.json().code).to.eql('DONNEES_INVALIDES'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 - [Scénario 14a] Modifier un ID inexistant (PUT /9999 -> 404)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"immatriculation\": \"299-TN-9999\",\n  \"marque\": \"Renault\",\n  \"modele\": \"Zoe\",\n  \"typeEnergie\": \"ELECTRIQUE\",\n  \"niveauBatterie\": 80,\n  \"tarifHoraire\": 15.0,\n  \"statut\": \"DISPONIBLE\",\n  \"stationActuelle\": \"Station Tunis\"\n}"
+        },
+        "url": "{{baseUrl}}/api/vehicules/9999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 404 Not Found', () => pm.response.to.have.status(404));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 - [Scénario 14b] Supprimer un ID inexistant (DELETE /9999 -> 404)",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/vehicules/9999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 404 Not Found', () => pm.response.to.have.status(404));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 - [Scénario 15a] Négociation Accept: application/json (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/vehicules"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 - [Scénario 15b] Négociation Accept: text/xml (406)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "text/xml" }],
+        "url": "{{baseUrl}}/api/vehicules"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 406 Not Acceptable', () => pm.response.to.have.status(406));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 - [OpenAPI] Consulter /v3/api-docs sans auth (200)",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "url": "{{baseUrl}}/v3/api-docs"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Statut HTTP 200 OK sans authentification', () => pm.response.to.have.status(200));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    }
+  ]
+}

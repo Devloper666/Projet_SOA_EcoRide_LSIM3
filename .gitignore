@@ -1,0 +1,19 @@
+# Maven / Java build output
+target/
+*.class
+*.jar
+*.war
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Postman local mode & IDEs
+.postman/
+postman/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
